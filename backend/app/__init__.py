@@ -18,8 +18,12 @@ def create_app(config_class=Config):
     limiter.init_app(app)
 
     # Import models so Flask-Migrate can discover them.
-    from app.users.models import User  # noqa: F401
+    from app.users.models import TokenBlocklist, User  # noqa: F401
     from app.auth.routes import auth_bp
+
+    @jwt.token_in_blocklist_loader
+    def is_token_revoked(_jwt_header, jwt_payload):
+        return db.session.get(TokenBlocklist, jwt_payload["jti"]) is not None
 
     app.register_blueprint(auth_bp, url_prefix="/api/v1/auth")
 
