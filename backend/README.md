@@ -22,8 +22,6 @@ Set unique, random `SECRET_KEY` and `JWT_SECRET_KEY` values in `.env`. Set `DATA
 Create the database, then initialize migrations once:
 
 ```bash
-flask --app run.py db init
-flask --app run.py db migrate -m "create users and token blocklist"
 flask --app run.py db upgrade
 flask --app run.py run
 ```
@@ -78,12 +76,12 @@ pip install -r requirements.txt
 pytest
 ```
 
-The test suite uses an isolated in-memory SQLite database. Production uses PostgreSQL.
+The initial Alembic migration is included, so `flask db upgrade` creates the user and token-revocation tables. The test suite uses an isolated in-memory SQLite database. Production uses PostgreSQL.
 
 ## Production checklist
 
 - Use HTTPS and strong unique secrets.
 - Set `CORS_ORIGINS` to the exact deployed frontend origins.
 - Set `RATELIMIT_STORAGE_URI` to a shared Redis URL for multi-instance deployments; the default in-memory store is only for local development.
-- Run behind a production WSGI server (for example Gunicorn), not Flask's development server.
+- Run behind Gunicorn (`gunicorn --bind 0.0.0.0:$PORT "app:create_app()"`), not Flask's development server.
 - Configure database backups, monitoring, and secret management.
