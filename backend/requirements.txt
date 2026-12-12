@@ -7,3 +7,4 @@ Flask-Cors>=5.0,<7.0
 psycopg[binary]>=3.2,<4.0
 python-dotenv>=1.1,<2.0
 pytest>=8.3,<9.0
+gunicorn>=23.0,<24.0
