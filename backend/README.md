@@ -85,3 +85,11 @@ The initial Alembic migration is included, so `flask db upgrade` creates the use
 - Set `RATELIMIT_STORAGE_URI` to a shared Redis URL for multi-instance deployments; the default in-memory store is only for local development.
 - Run behind Gunicorn (`gunicorn --bind 0.0.0.0:$PORT "app:create_app()"`), not Flask's development server.
 - Configure database backups, monitoring, and secret management.
+
+## Deploy on Render
+
+The repository includes a `render.yaml` Blueprint. In Render, create a new Blueprint from this repository and select the `backend-flask` branch. Provide:
+- `DATABASE_URL`: the PostgreSQL connection string (use the internal connection string when the database is hosted in Render).
+- `CORS_ORIGINS`: the exact public origin of the frontend, without a trailing slash.
+
+Render generates `SECRET_KEY` and `JWT_SECRET_KEY`. The start command applies the committed Alembic migrations and starts Gunicorn. The included free web-service plan is suitable for initial testing; production traffic may require a paid instance and shared Redis rate-limit storage.
