@@ -98,8 +98,15 @@ def login():
     if not isinstance(identifier, str) or not identifier.strip() or not isinstance(password, str):
         return _error("validation_error", "شناسه ورود و رمز عبور الزامی است.", 400)
 
-    identifier = identifier.strip().lower()
-    user = User.query.filter(or_(User.email == identifier, User.phone == identifier)).first()
+    raw_identifier = identifier.strip()
+    email_identifier = _normalize_email(raw_identifier)
+    phone_identifier = _normalize_phone(raw_identifier)
+    conditions = []
+    if email_identifier:
+        conditions.append(User.email == email_identifier)
+    if phone_identifier:
+        conditions.append(User.phone == phone_identifier)
+    user = User.query.filter(or_(*conditions)).first() if conditions else None
     if not user or not user.is_active or not check_password_hash(user.password_hash, password):
         return _error("invalid_credentials", "اطلاعات ورود صحیح نیست.", 401)
 
