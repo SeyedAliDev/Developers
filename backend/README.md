@@ -17,11 +17,13 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Edit `.env` and set strong, unique `SECRET_KEY` and `JWT_SECRET_KEY` values plus your PostgreSQL connection string. Create the database named in `DATABASE_URL`, then run:
+Set unique, random `SECRET_KEY` and `JWT_SECRET_KEY` values in `.env`. Set `DATABASE_URL` to your PostgreSQL database and set `CORS_ORIGINS` to the exact frontend origin(s), separated by commas. Never commit `.env`.
+
+Create the database, then initialize migrations once:
 
 ```bash
 flask --app run.py db init
-flask --app run.py db migrate -m "create users table"
+flask --app run.py db migrate -m "create users and token blocklist"
 flask --app run.py db upgrade
 flask --app run.py run
 ```
@@ -30,8 +32,58 @@ Health check: `GET /api/v1/health`
 
 ## Authentication API
 
-- `POST /api/v1/auth/register` JSON: `{ "email": "user@example.com", "password": "at-least-10-chars" }` or use `phone` instead of `email`.
-- `POST /api/v1/auth/login` JSON: `{ "identifier": "user@example.com", "password": "..." }` (`identifier` accepts email or phone).
-- `GET /api/v1/auth/me` header: `Authorization: Bearer <access_token>`
+### Register
+`POST /api/v1/auth/register`
 
-Responses use JSON. Do not commit `.env` or production secrets. Configure HTTPS, CORS allowlists, production WSGI serving, backups, and monitoring before deployment.
+```json
+{ "email": "buyer@example.com", "password": "at-least-10-chars" }
+```
+
+Use `phone` instead of `email` to register with a phone number.
+
+### Login
+`POST /api/v1/auth/login`
+
+```json
+{ "identifier": "buyer@example.com", "password": "..." }
+```
+
+The identifier accepts an email address or phone number (including common spaces, parentheses, and hyphens). The response includes `access_token`, `refresh_token`, `token_type`, `expires_in`, and the public user profile.
+
+### Current user
+`GET /api/v1/auth/me`
+
+Send `Authorization: Bearer <access_token>`.
+
+### Refresh
+`POST /api/v1/auth/refresh`
+
+Send the current refresh token as a Bearer token. Refresh tokens rotate: the previous refresh token is revoked after use.
+
+### Logout
+`POST /api/v1/auth/logout`
+
+Send the access token as Bearer and include the matching refresh token in the JSON body:
+
+```json
+{ "refresh_token": "..." }
+```
+
+Both tokens are revoked. The client should also clear any locally held tokens.
+
+## Tests
+
+```bash
+pip install -r requirements.txt
+pytest
+```
+
+The test suite uses an isolated in-memory SQLite database. Production uses PostgreSQL.
+
+## Production checklist
+
+- Use HTTPS and strong unique secrets.
+- Set `CORS_ORIGINS` to the exact deployed frontend origins.
+- Set `RATELIMIT_STORAGE_URI` to a shared Redis URL for multi-instance deployments; the default in-memory store is only for local development.
+- Run behind a production WSGI server (for example Gunicorn), not Flask's development server.
+- Configure database backups, monitoring, and secret management.
